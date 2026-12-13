@@ -48,8 +48,8 @@ const S=[
 'تقييم وظيفة السلوك|خطة تعديل السلوك|التنظيم الانفعالي|التعرف على المشاعر|تقبّل التغيير|المهارات الاجتماعية|حل المشكلات|دعم وإرشاد الأسرة',
 'سجل ABC|ميزان المشاعر|قصص اجتماعية|ركن الهدوء|معززات|جدول الآن ثم بعد|بطاقات المشاعر']];
 let tab=0,sp=0,rows=[];
-const T=L('🎬 الشرح|🧑‍🏫 الأخصائيين|🗣️ هضر بالصور|🎮 العب|📈 IEP وABA|📝 شبكة التواصل');
-function go(i){tab=i;speechSynthesis?.cancel();clearTimeout(tm);$('#nav').innerHTML=T.map((t,j)=>!allowed.includes(j)?'':`<button aria-pressed="${i==j}" onclick="go(${j})">${t}</button>`).join('');[intro,work,aac,game,iep,grid][i]()}
+const T=L('🎬 الشرح|🧑‍🏫 الأخصائيين|🗣️ هضر بالصور|🎮 العب|📈 IEP وABA|📝 شبكة التواصل|👶 الأطفال');
+function go(i){tab=i;speechSynthesis?.cancel();clearTimeout(tm);$('#nav').innerHTML=T.map((t,j)=>!allowed.includes(j)?'':`<button aria-pressed="${i==j}" onclick="go(${j})">${t}</button>`).join('');[intro,work,aac,game,iep,grid,kidsTab][i]()}
 const V=[['🌉','مرحبا بكم في منصة جسور للتربية الخاصة'],['🧑‍🏫','اختار التخصص ديالك، وغادي تبان ليك غير الأدوات ديالو'],['📋','عمّر بيانات الطفل، وختار القدرات والأهداف والوسائل'],['📄','صاوب خطة الحصة، ونزّلها بصيغة وورد'],['🗣️','الطفل كيقدر يهضر بالصور ويلعب فبلاصة هادئة']];
 let tm;function intro(){$('#app').innerHTML=`<section><div id="scene" aria-live="polite"></div><div class="r"><button class="m" onclick="play(0)">▶️ شغّل الفيديو التعريفي</button><button onclick="clearTimeout(tm);speechSynthesis?.cancel()">⏸️ وقف</button></div></section><section><h2>المراجع المعتمدة</h2>DSM-5-TR، ICD-11، ICF، AAIDD، ABA (DTT وPRT وVB)، TEACCH، PECS، Makaton، ESDM، DIR/Floortime، Hanen، التكامل الحسي، القصص الاجتماعية، Portage، IEP، UDL، التربية الدامجة.</section>`;frame(0)}
 function frame(n){$('#scene').innerHTML=`<span class="big">${V[n][0]}</span><h2>${V[n][1]}</h2><progress value="${n+1}" max="5"></progress>`}
@@ -95,7 +95,7 @@ function total(){const s=sums();$('#tot').innerHTML=s.map(x=>`<p>${x.name}: <b>$
 function gword(){const s=sums();rows=[['المحور','المعيار','النقطة']];s.forEach((x,i)=>L(Q[i][1]).forEach((c,j)=>rows.push([x.name,c,x.a[j]||'—'])));word(['شبكة مهارات التواصل',`الطفل: ${$('#gn').value||'—'} | التاريخ: ${new Date().toLocaleDateString('ar-MA')}`,...s.map(x=>`${x.name}: ${x.sum}/${x.len*4} (قُيّم ${x.done}/${x.len})`)],'شبكة-التواصل.docx')}
 const SB_URL='https://wjbksjxaojslfsjlaizo.supabase.co',SB_KEY='sb_publishable_2lD1ZbnmWsV55mP_ZXiceA_ZlAwca_3';
 let sb,allowed=[0];
-const RL={admin:[0,1,2,3,4,5],staff:[0,1,4,5],parent:[0,2,3],child:[2,3]},LB={admin:'الإدارة',staff:'أخصائي/مربي',parent:'ولي أمر',child:'طفل'};
+const RL={admin:[0,1,2,3,4,5,6],staff:[0,1,4,5,6],parent:[0,2,3,6],child:[2,3]},LB={admin:'الإدارة',staff:'أخصائي/مربي',parent:'ولي أمر',child:'طفل'};
 const grp=r=>{r=String(r||'').toLowerCase();return/admin/.test(r)?'admin':/parent/.test(r)?'parent':/child|enfant/.test(r)?'child':/educ|special|therap|staff|ortho|psych|nutri/.test(r)?'staff':null};
 function loginUI(m){allowed=[0];$('#bar').innerHTML='';$('#nav').innerHTML='';$('#app').innerHTML=`<section><h2>تسجيل الدخول</h2><input id="em" type="email" autocomplete="username" placeholder="البريد الإلكتروني"><input id="pw" type="password" autocomplete="current-password" placeholder="كلمة المرور"><div class="r"><button class="m" onclick="login()">دخول</button></div><p id="lm" role="alert">${m||''}</p></section>`}
 async function login(){const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});if(error){$('#lm').textContent='البريد أو كلمة المرور غير صحيحة.';return}boot()}
@@ -105,5 +105,14 @@ const{data,error}=await sb.from('profiles').select('role,active').eq('id',sessio
 if(error||!data){await sb.auth.signOut();return loginUI('تعذر قراءة الملف الشخصي'+(error?': '+E(error.message):'.'))}
 const g=grp(data.role);if(data.active===false||!g){await sb.auth.signOut();return loginUI(g?'هذا الحساب غير مفعل.':'الدور غير معروف: '+E(data.role))}
 allowed=RL[g];$('#bar').innerHTML=`<span>${E(session.user.email)} — ${LB[g]}</span><button onclick="out()">خروج</button>`;go(allowed[0])}
+async function kidsTab(){$('#app').innerHTML=`<section class="f"><h2>إضافة طفل</h2><input id="kn" placeholder="رمز الطفل أو اسمه الأول فقط"><div class="r"><input id="ka" type="number" min="1" max="25" placeholder="السن"><select id="kl"><option value="1">المستوى 1</option><option value="2">المستوى 2</option><option value="3">المستوى 3</option></select></div><input id="kc" placeholder="اضطرابات مصاحبة (اختياري)"><textarea id="kb" rows="2" placeholder="القدرات الحالية (اختياري)"></textarea><button class="m" onclick="addKid()">حفظ الطفل</button><p id="km" role="alert"></p></section><section><h2>الأطفال</h2><div id="kd">...</div></section>`;loadKids()}
+async function loadKids(){const{data,error}=await sb.from('children').select('display_name,age,asd_level,abilities,comorbid').order('created_at',{ascending:false});
+$('#kd').innerHTML=error?'تعذر التحميل: '+E(error.message):(data.length?data.map(k=>`<p><b>${E(k.display_name)}</b> — ${k.age??'؟'} سنة — المستوى ${k.asd_level??'؟'}<br>${E(k.abilities||'')}</p>`).join(''):'ما كاين حتى طفل بعد.')}
+async function addKid(){const n=$('#kn').value.trim(),m=$('#km');if(!n){m.textContent='كتب رمز الطفل.';return}
+const{data:{user}}=await sb.auth.getUser();
+const{data,error}=await sb.from('children').insert({display_name:n,age:+$('#ka').value||null,asd_level:+$('#kl').value,comorbid:$('#kc').value,abilities:$('#kb').value,created_by:user.id}).select('id').single();
+if(error){m.textContent='تعذر الحفظ: '+error.message;return}
+const l=await sb.from('child_links').insert({child_id:data.id,user_id:user.id,relation:'staff'});
+m.textContent=l.error?'تم حفظ الطفل، لكن تعذر الربط: '+l.error.message:'تم الحفظ ✅';['kn','ka','kc','kb'].forEach(i=>$('#'+i).value='');loadKids()}
 try{sb=supabase.createClient(SB_URL,SB_KEY);boot()}catch(e){$('#app').innerHTML='<section>تعذر الاتصال. تأكد من الأنترنيت.</section>'}
 </script></body></html>
