@@ -16,7 +16,8 @@ fieldset{border:1px solid var(--l);border-radius:12px;margin:10px 0}legend{font-
 @media print{nav,button,.f{display:none}}
 </style><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet"></head><body><main>
 <h1 id="title">🌉 منصة جسور للتربية الخاصة</h1>
-<nav id="nav"></nav><div id="app"></div></main>
+<div id="bar" class="r"></div><nav id="nav"></nav><div id="app"></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),E=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),L=s=>s.split('|');
@@ -48,7 +49,7 @@ const S=[
 'سجل ABC|ميزان المشاعر|قصص اجتماعية|ركن الهدوء|معززات|جدول الآن ثم بعد|بطاقات المشاعر']];
 let tab=0,sp=0,rows=[];
 const T=L('🎬 الشرح|🧑‍🏫 الأخصائيين|🗣️ هضر بالصور|🎮 العب|📈 IEP وABA|📝 شبكة التواصل');
-function go(i){tab=i;speechSynthesis?.cancel();clearTimeout(tm);$('#nav').innerHTML=T.map((t,j)=>`<button aria-pressed="${i==j}" onclick="go(${j})">${t}</button>`).join('');[intro,work,aac,game,iep,grid][i]()}
+function go(i){tab=i;speechSynthesis?.cancel();clearTimeout(tm);$('#nav').innerHTML=T.map((t,j)=>!allowed.includes(j)?'':`<button aria-pressed="${i==j}" onclick="go(${j})">${t}</button>`).join('');[intro,work,aac,game,iep,grid][i]()}
 const V=[['🌉','مرحبا بكم في منصة جسور للتربية الخاصة'],['🧑‍🏫','اختار التخصص ديالك، وغادي تبان ليك غير الأدوات ديالو'],['📋','عمّر بيانات الطفل، وختار القدرات والأهداف والوسائل'],['📄','صاوب خطة الحصة، ونزّلها بصيغة وورد'],['🗣️','الطفل كيقدر يهضر بالصور ويلعب فبلاصة هادئة']];
 let tm;function intro(){$('#app').innerHTML=`<section><div id="scene" aria-live="polite"></div><div class="r"><button class="m" onclick="play(0)">▶️ شغّل الفيديو التعريفي</button><button onclick="clearTimeout(tm);speechSynthesis?.cancel()">⏸️ وقف</button></div></section><section><h2>المراجع المعتمدة</h2>DSM-5-TR، ICD-11، ICF، AAIDD، ABA (DTT وPRT وVB)، TEACCH، PECS، Makaton، ESDM، DIR/Floortime، Hanen، التكامل الحسي، القصص الاجتماعية، Portage، IEP، UDL، التربية الدامجة.</section>`;frame(0)}
 function frame(n){$('#scene').innerHTML=`<span class="big">${V[n][0]}</span><h2>${V[n][1]}</h2><progress value="${n+1}" max="5"></progress>`}
@@ -92,5 +93,17 @@ function grid(){let n=0;$('#app').innerHTML=`<section class="f"><h2>شبكة ا�
 function sums(){const v=[...document.querySelectorAll('.q')].map(x=>+x.value);let i=0;return Q.map(q=>{const a=v.slice(i,i+=L(q[1]).length);return{name:q[0],sum:a.reduce((x,y)=>x+y,0),done:a.filter(Boolean).length,len:a.length,a}})}
 function total(){const s=sums();$('#tot').innerHTML=s.map(x=>`<p>${x.name}: <b>${x.sum} / ${x.len*4}</b> (قُيّم ${x.done} من ${x.len})</p>`).join('')+`<h2>المجموع: ${s.reduce((p,x)=>p+x.sum,0)} / 116</h2>`}
 function gword(){const s=sums();rows=[['المحور','المعيار','النقطة']];s.forEach((x,i)=>L(Q[i][1]).forEach((c,j)=>rows.push([x.name,c,x.a[j]||'—'])));word(['شبكة مهارات التواصل',`الطفل: ${$('#gn').value||'—'} | التاريخ: ${new Date().toLocaleDateString('ar-MA')}`,...s.map(x=>`${x.name}: ${x.sum}/${x.len*4} (قُيّم ${x.done}/${x.len})`)],'شبكة-التواصل.docx')}
-go(0);
+const SB_URL='https://wjbksjxaojslfsjlaizo.supabase.co',SB_KEY='sb_publishable_2lD1ZbnmWsV55mP_ZXiceA_ZlAwca_3';
+let sb,allowed=[0];
+const RL={admin:[0,1,2,3,4,5],staff:[0,1,4,5],parent:[0,2,3],child:[2,3]},LB={admin:'الإدارة',staff:'أخصائي/مربي',parent:'ولي أمر',child:'طفل'};
+const grp=r=>{r=String(r||'').toLowerCase();return/admin/.test(r)?'admin':/parent/.test(r)?'parent':/child|enfant/.test(r)?'child':/educ|special|therap|staff|ortho|psych|nutri/.test(r)?'staff':null};
+function loginUI(m){allowed=[0];$('#bar').innerHTML='';$('#nav').innerHTML='';$('#app').innerHTML=`<section><h2>تسجيل الدخول</h2><input id="em" type="email" autocomplete="username" placeholder="البريد الإلكتروني"><input id="pw" type="password" autocomplete="current-password" placeholder="كلمة المرور"><div class="r"><button class="m" onclick="login()">دخول</button></div><p id="lm" role="alert">${m||''}</p></section>`}
+async function login(){const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});if(error){$('#lm').textContent='البريد أو كلمة المرور غير صحيحة.';return}boot()}
+async function out(){await sb.auth.signOut();loginUI()}
+async function boot(){const{data:{session}}=await sb.auth.getSession();if(!session)return loginUI();
+const{data,error}=await sb.from('profiles').select('role,active').eq('id',session.user.id).single();
+if(error||!data){await sb.auth.signOut();return loginUI('تعذر قراءة الملف الشخصي'+(error?': '+E(error.message):'.'))}
+const g=grp(data.role);if(data.active===false||!g){await sb.auth.signOut();return loginUI(g?'هذا الحساب غير مفعل.':'الدور غير معروف: '+E(data.role))}
+allowed=RL[g];$('#bar').innerHTML=`<span>${E(session.user.email)} — ${LB[g]}</span><button onclick="out()">خروج</button>`;go(allowed[0])}
+try{sb=supabase.createClient(SB_URL,SB_KEY);boot()}catch(e){$('#app').innerHTML='<section>تعذر الاتصال. تأكد من الأنترنيت.</section>'}
 </script></body></html>
