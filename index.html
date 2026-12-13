@@ -49,7 +49,7 @@ const S=[
 'سجل ABC|ميزان المشاعر|قصص اجتماعية|ركن الهدوء|معززات|جدول الآن ثم بعد|بطاقات المشاعر']];
 let tab=0,sp=0,rows=[];
 const T=L('🎬 الشرح|🧑‍🏫 الأخصائيين|🗣️ هضر بالصور|🎮 العب|📈 IEP وABA|📝 شبكة التواصل|👶 الأطفال');
-function go(i){tab=i;speechSynthesis?.cancel();clearTimeout(tm);$('#nav').innerHTML=T.map((t,j)=>!allowed.includes(j)?'':`<button aria-pressed="${i==j}" onclick="go(${j})">${t}</button>`).join('');[intro,work,aac,game,iep,grid,kidsTab][i]()}
+function go(i){tab=i;speechSynthesis?.cancel();clearTimeout(tm);$('#nav').innerHTML=T.map((t,j)=>!allowed.includes(j)?'':`<button aria-pressed="${i==j}" onclick="go(${j})">${t}</button>`).join('');[intro,work,aac,game,()=>{iep();addSel('aba')},()=>{grid();addSel('comm')},kidsTab][i]()}
 const V=[['🌉','مرحبا بكم في منصة جسور للتربية الخاصة'],['🧑‍🏫','اختار التخصص ديالك، وغادي تبان ليك غير الأدوات ديالو'],['📋','عمّر بيانات الطفل، وختار القدرات والأهداف والوسائل'],['📄','صاوب خطة الحصة، ونزّلها بصيغة وورد'],['🗣️','الطفل كيقدر يهضر بالصور ويلعب فبلاصة هادئة']];
 let tm;function intro(){$('#app').innerHTML=`<section><div id="scene" aria-live="polite"></div><div class="r"><button class="m" onclick="play(0)">▶️ شغّل الفيديو التعريفي</button><button onclick="clearTimeout(tm);speechSynthesis?.cancel()">⏸️ وقف</button></div></section><section><h2>المراجع المعتمدة</h2>DSM-5-TR، ICD-11، ICF، AAIDD، ABA (DTT وPRT وVB)، TEACCH، PECS، Makaton، ESDM، DIR/Floortime، Hanen، التكامل الحسي، القصص الاجتماعية، Portage، IEP، UDL، التربية الدامجة.</section>`;frame(0)}
 function frame(n){$('#scene').innerHTML=`<span class="big">${V[n][0]}</span><h2>${V[n][1]}</h2><progress value="${n+1}" max="5"></progress>`}
@@ -114,5 +114,16 @@ const{data,error}=await sb.from('children').insert({display_name:n,age:+$('#ka')
 if(error){m.textContent='تعذر الحفظ: '+error.message;return}
 const l=await sb.from('child_links').insert({child_id:data.id,user_id:user.id,relation:'staff'});
 m.textContent=l.error?'تم حفظ الطفل، لكن تعذر الربط: '+l.error.message:'تم الحفظ ✅';['kn','ka','kc','kb'].forEach(i=>$('#'+i).value='');loadKids()}
+async function addSel(kind){const{data}=await sb.from('children').select('id,display_name').order('created_at',{ascending:false});
+$('#app').insertAdjacentHTML('afterbegin',`<section class="f"><h2>ملف الطفل</h2><select id="cs"><option value="">اختر الطفل</option>${(data||[]).map(k=>`<option value="${k.id}">${E(k.display_name)}</option>`).join('')}</select><div class="r"><button class="m" onclick="dbSave('${kind}')">💾 حفظ فملف الطفل</button><button onclick="dbLoad('${kind}')">📂 فتح آخر تقييم</button></div><p id="dbm" role="alert"></p></section>`)}
+const cName=()=>{const o=$('#cs').selectedOptions[0];return o&&o.value?o.textContent:''};
+async function dbSave(kind){const id=$('#cs').value,m=$('#dbm');if(!id){m.textContent='اختر الطفل أولا.';return}
+const v=kind=='aba'?D.map((d,i)=>L(d[1]).map((x,j)=>+$(`#s${i}_${j}`).value)):[...document.querySelectorAll('.q')].map(x=>+x.value);
+const{error}=await sb.from('assessments').insert({child_id:id,kind,data:{v}});m.textContent=error?'تعذر الحفظ: '+error.message:'تم الحفظ فملف '+cName()+' ✅'}
+async function dbLoad(kind){const id=$('#cs').value,m=$('#dbm');if(!id){m.textContent='اختر الطفل أولا.';return}
+const{data,error}=await sb.from('assessments').select('data,created_at').eq('child_id',id).eq('kind',kind).order('created_at',{ascending:false}).limit(1);
+if(error){m.textContent='تعذر التحميل: '+error.message;return}if(!data.length){m.textContent='ما كاين تقييم محفوظ لهاد الطفل.';return}
+const v=data[0].data.v;if(kind=='aba'){v.forEach((d,i)=>d.forEach((x,j)=>{const e=$(`#s${i}_${j}`);if(e)e.value=x}));$('#kid').value=cName()}else{document.querySelectorAll('.q').forEach((e,i)=>e.value=v[i]??0);total()}
+m.textContent='تم تحميل آخر تقييم ('+new Date(data[0].created_at).toLocaleDateString('ar-MA')+').'+(kind=='aba'?' ضغط «سجّل التقييم وصاوب IEP» لعرض الخطة.':'')}
 try{sb=supabase.createClient(SB_URL,SB_KEY);boot()}catch(e){$('#app').innerHTML='<section>تعذر الاتصال. تأكد من الأنترنيت.</section>'}
 </script></body></html>
