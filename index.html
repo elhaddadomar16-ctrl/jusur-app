@@ -151,5 +151,6 @@ A.innerHTML=ks.map(k=>{const a=last(k.id,'aba'),c=last(k.id,'comm');let h=`<sect
 if(a){h+=`<h3>تقدم المهارات (${new Date(a.created_at).toLocaleDateString('ar-MA')})</h3>`+D.map((d,i)=>{const p=pc(a.data.v[i]||[]);return p==null?'':bar(d[0],p)}).join('')}
 if(c){let o=0;h+='<h3>التواصل</h3>'+Q.map(q=>{const n=L(q[1]).length,x=c.data.v.slice(o,o+=n),sm=x.reduce((p,y)=>p+y,0);return bar(q[0],Math.round(sm*100/(n*4)))}).join('')}
 if(!a&&!c)h+='<p>ما كاين حتى تقييم بعد.</p>';return h+'</section>'}).join('')}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{sb=supabase.createClient(SB_URL,SB_KEY);boot()}catch(e){$('#app').innerHTML='<section>تعذر الاتصال. تأكد من الأنترنيت.</section>'}
 </script></body></html>
