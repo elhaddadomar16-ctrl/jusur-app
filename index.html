@@ -48,8 +48,8 @@ const S=[
 'تقييم وظيفة السلوك|خطة تعديل السلوك|التنظيم الانفعالي|التعرف على المشاعر|تقبّل التغيير|المهارات الاجتماعية|حل المشكلات|دعم وإرشاد الأسرة',
 'سجل ABC|ميزان المشاعر|قصص اجتماعية|ركن الهدوء|معززات|جدول الآن ثم بعد|بطاقات المشاعر']];
 let tab=0,sp=0,rows=[];
-const T=L('🎬 الشرح|🧑‍🏫 الأخصائيين|🗣️ هضر بالصور|🎮 العب|📈 IEP وABA|📝 شبكة التواصل|👶 الأطفال');
-function go(i){tab=i;speechSynthesis?.cancel();clearTimeout(tm);$('#nav').innerHTML=T.map((t,j)=>!allowed.includes(j)?'':`<button aria-pressed="${i==j}" onclick="go(${j})">${t}</button>`).join('');[intro,work,aac,game,()=>{iep();addSel('aba')},()=>{grid();addSel('comm')},kidsTab][i]()}
+const T=L('🎬 الشرح|🧑‍🏫 الأخصائيين|🗣️ هضر بالصور|🎮 العب|📈 IEP وABA|📝 شبكة التواصل|👶 الأطفال|🧾 سجل ABC');
+function go(i){tab=i;speechSynthesis?.cancel();clearTimeout(tm);$('#nav').innerHTML=T.map((t,j)=>!allowed.includes(j)?'':`<button aria-pressed="${i==j}" onclick="go(${j})">${t}</button>`).join('');[intro,work,aac,game,()=>{iep();addSel('aba')},()=>{grid();addSel('comm')},kidsTab,abcTab][i]()}
 const V=[['🌉','مرحبا بكم في منصة جسور للتربية الخاصة'],['🧑‍🏫','اختار التخصص ديالك، وغادي تبان ليك غير الأدوات ديالو'],['📋','عمّر بيانات الطفل، وختار القدرات والأهداف والوسائل'],['📄','صاوب خطة الحصة، ونزّلها بصيغة وورد'],['🗣️','الطفل كيقدر يهضر بالصور ويلعب فبلاصة هادئة']];
 let tm;function intro(){$('#app').innerHTML=`<section><div id="scene" aria-live="polite"></div><div class="r"><button class="m" onclick="play(0)">▶️ شغّل الفيديو التعريفي</button><button onclick="clearTimeout(tm);speechSynthesis?.cancel()">⏸️ وقف</button></div></section><section><h2>المراجع المعتمدة</h2>DSM-5-TR، ICD-11، ICF، AAIDD، ABA (DTT وPRT وVB)، TEACCH، PECS، Makaton، ESDM، DIR/Floortime، Hanen، التكامل الحسي، القصص الاجتماعية، Portage، IEP، UDL، التربية الدامجة.</section>`;frame(0)}
 function frame(n){$('#scene').innerHTML=`<span class="big">${V[n][0]}</span><h2>${V[n][1]}</h2><progress value="${n+1}" max="5"></progress>`}
@@ -95,16 +95,16 @@ function total(){const s=sums();$('#tot').innerHTML=s.map(x=>`<p>${x.name}: <b>$
 function gword(){const s=sums();rows=[['المحور','المعيار','النقطة']];s.forEach((x,i)=>L(Q[i][1]).forEach((c,j)=>rows.push([x.name,c,x.a[j]||'—'])));word(['شبكة مهارات التواصل',`الطفل: ${$('#gn').value||'—'} | التاريخ: ${new Date().toLocaleDateString('ar-MA')}`,...s.map(x=>`${x.name}: ${x.sum}/${x.len*4} (قُيّم ${x.done}/${x.len})`)],'شبكة-التواصل.docx')}
 const SB_URL='https://wjbksjxaojslfsjlaizo.supabase.co',SB_KEY='sb_publishable_2lD1ZbnmWsV55mP_ZXiceA_ZlAwca_3';
 let sb,allowed=[0];
-const RL={admin:[0,1,2,3,4,5,6],staff:[0,1,4,5,6],parent:[0,2,3,6],child:[2,3]},LB={admin:'الإدارة',staff:'أخصائي/مربي',parent:'ولي أمر',child:'طفل'};
+const RL={admin:[0,1,2,3,4,5,6,7],staff:[0,1,4,5,6,7],parent:[0,2,3,6],child:[2,3]},LB={admin:'الإدارة',staff:'أخصائي/مربي',parent:'ولي أمر',child:'طفل'};
 const grp=r=>{r=String(r||'').toLowerCase();return/admin/.test(r)?'admin':/parent/.test(r)?'parent':/child|enfant/.test(r)?'child':/educ|special|therap|staff|ortho|psych|nutri/.test(r)?'staff':null};
 function loginUI(m){allowed=[0];$('#bar').innerHTML='';$('#nav').innerHTML='';$('#app').innerHTML=`<section><h2>تسجيل الدخول</h2><input id="em" type="email" autocomplete="username" placeholder="البريد الإلكتروني"><input id="pw" type="password" autocomplete="current-password" placeholder="كلمة المرور"><div class="r"><button class="m" onclick="login()">دخول</button></div><p id="lm" role="alert">${m||''}</p></section>`}
 async function login(){const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});if(error){$('#lm').textContent='البريد أو كلمة المرور غير صحيحة.';return}boot()}
 async function out(){await sb.auth.signOut();loginUI()}
 async function boot(){const{data:{session}}=await sb.auth.getSession();if(!session)return loginUI();
-const{data,error}=await sb.from('profiles').select('role,active').eq('id',session.user.id).single();
+const{data,error}=await sb.from('profiles').select('role,active,specialty').eq('id',session.user.id).single();
 if(error||!data){await sb.auth.signOut();return loginUI('تعذر قراءة الملف الشخصي'+(error?': '+E(error.message):'.'))}
 const g=grp(data.role);if(data.active===false||!g){await sb.auth.signOut();return loginUI(g?'هذا الحساب غير مفعل.':'الدور غير معروف: '+E(data.role))}
-allowed=RL[g];$('#bar').innerHTML=`<span>${E(session.user.email)} — ${LB[g]}</span><button onclick="out()">خروج</button>`;go(allowed[0])}
+allowed=RL[g];if(g=='staff'&&!['educator','aba','psychologist'].includes(data.specialty))allowed=allowed.filter(x=>x!=7);$('#bar').innerHTML=`<span>${E(session.user.email)} — ${LB[g]}</span><button onclick="out()">خروج</button>`;go(allowed[0])}
 async function kidsTab(){$('#app').innerHTML=`<section class="f"><h2>إضافة طفل</h2><input id="kn" placeholder="رمز الطفل أو اسمه الأول فقط"><div class="r"><input id="ka" type="number" min="1" max="25" placeholder="السن"><select id="kl"><option value="1">المستوى 1</option><option value="2">المستوى 2</option><option value="3">المستوى 3</option></select></div><input id="kc" placeholder="اضطرابات مصاحبة (اختياري)"><textarea id="kb" rows="2" placeholder="القدرات الحالية (اختياري)"></textarea><button class="m" onclick="addKid()">حفظ الطفل</button><p id="km" role="alert"></p></section><section><h2>الأطفال</h2><div id="kd">...</div></section>`;loadKids()}
 async function loadKids(){const{data,error}=await sb.from('children').select('display_name,age,asd_level,abilities,comorbid').order('created_at',{ascending:false});
 $('#kd').innerHTML=error?'تعذر التحميل: '+E(error.message):(data.length?data.map(k=>`<p><b>${E(k.display_name)}</b> — ${k.age??'؟'} سنة — المستوى ${k.asd_level??'؟'}<br>${E(k.abilities||'')}</p>`).join(''):'ما كاين حتى طفل بعد.')}
@@ -125,5 +125,19 @@ const{data,error}=await sb.from('assessments').select('data,created_at').eq('chi
 if(error){m.textContent='تعذر التحميل: '+error.message;return}if(!data.length){m.textContent='ما كاين تقييم محفوظ لهاد الطفل.';return}
 const v=data[0].data.v;if(kind=='aba'){v.forEach((d,i)=>d.forEach((x,j)=>{const e=$(`#s${i}_${j}`);if(e)e.value=x}));$('#kid').value=cName()}else{document.querySelectorAll('.q').forEach((e,i)=>e.value=v[i]??0);total()}
 m.textContent='تم تحميل آخر تقييم ('+new Date(data[0].created_at).toLocaleDateString('ar-MA')+').'+(kind=='aba'?' ضغط «سجّل التقييم وصاوب IEP» لعرض الخطة.':'')}
+async function abcTab(){const{data}=await sb.from('children').select('id,display_name').order('created_at',{ascending:false});
+$('#app').innerHTML=`<section class="f"><h2>سجل ABC</h2><select id="ac" onchange="abcList()"><option value="">اختر الطفل</option>${(data||[]).map(k=>`<option value="${k.id}">${E(k.display_name)}</option>`).join('')}</select><input id="aa" placeholder="السابق: شنو وقع قبل؟"><input id="ab" placeholder="السلوك"><input id="ae" placeholder="النتيجة: شنو وقع من بعد؟"><input id="ap" placeholder="المكان (اختياري)"><select id="ai"><option value="1">شدة خفيفة</option><option value="2">متوسطة</option><option value="3">قوية</option></select><button class="m" onclick="abcSave()">سجّل</button><p id="am" role="alert"></p></section><section><div id="al"></div></section>`}
+async function abcSave(){const c=$('#ac').value,m=$('#am');if(!c){m.textContent='اختر الطفل أولا.';return}
+const a=$('#aa').value.trim(),b=$('#ab').value.trim(),e=$('#ae').value.trim();if(!a||!b||!e){m.textContent='عمّر السابق والسلوك والنتيجة.';return}
+const{data:{user}}=await sb.auth.getUser();
+const{error}=await sb.from('abc_logs').insert({child_id:c,antecedent:a,behavior:b,consequence:e,place:$('#ap').value.trim()||null,intensity:+$('#ai').value,occurred_at:new Date().toISOString(),author:user.id});
+if(error){m.textContent='تعذر الحفظ: '+error.message;return}m.textContent='تم التسجيل ✅';['aa','ab','ae','ap'].forEach(i=>$('#'+i).value='');abcList()}
+async function abcList(){const c=$('#ac').value;if(!c){$('#al').innerHTML='';return}
+const{data,error}=await sb.from('abc_logs').select('antecedent,behavior,consequence,place,intensity,occurred_at').eq('child_id',c).order('occurred_at',{ascending:false}).limit(60);
+if(error){$('#al').textContent='تعذر التحميل: '+error.message;return}
+const days={};for(let i=6;i>=0;i--){days[new Date(Date.now()-i*864e5).toLocaleDateString('ar-MA')]=0}
+data.forEach(r=>{const d=new Date(r.occurred_at).toLocaleDateString('ar-MA');if(d in days)days[d]++});
+const mx=Math.max(1,...Object.values(days));
+$('#al').innerHTML='<h2>التكرار فآخر 7 أيام</h2>'+Object.entries(days).map(([d,n])=>`<p>${d}: <b>${n}</b><br><progress style="width:100%" max="${mx}" value="${n}"></progress></p>`).join('')+'<h2>آخر المواقف</h2>'+(data.slice(0,20).map(r=>`<p>${new Date(r.occurred_at).toLocaleDateString('ar-MA')}${r.place?' — '+E(r.place):''} — شدة ${r.intensity??'؟'}<br><b>قبل:</b> ${E(r.antecedent)}<br><b>السلوك:</b> ${E(r.behavior)}<br><b>بعد:</b> ${E(r.consequence)}</p>`).join('')||'ما كاين حتى موقف مسجل.')}
 try{sb=supabase.createClient(SB_URL,SB_KEY);boot()}catch(e){$('#app').innerHTML='<section>تعذر الاتصال. تأكد من الأنترنيت.</section>'}
 </script></body></html>
